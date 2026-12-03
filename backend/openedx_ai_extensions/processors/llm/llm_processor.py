@@ -323,6 +323,9 @@ class LLMProcessor(LitellmProcessor):
 
         for chunk in response:
             self._set_token_usage(chunk)
+            # The final usage-only chunk (include_usage) has no choices.
+            if not chunk.choices:
+                continue
             delta = chunk.choices[0].delta
             if delta.content:
                 yield chunk
