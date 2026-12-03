@@ -24,7 +24,7 @@
     "pk": "b1000001-0001-4000-b001-000000000001",
     "fields": {
       "location_regex": ".*78b75020d3894fdfa8b4994f97275294",
-      "course_id": "course-v1:openedx+01+2025",
+      "course_id": "course-v1:OpenedX+DemoX+DemoCourse",
       "service_variant": "lms",
       "profile": "a1000001-0001-4000-a001-000000000001",
       "enabled": true,
@@ -48,7 +48,7 @@
     "pk": "b1000001-0001-4000-b001-000000000002",
     "fields": {
       "location_regex": ".*2a1f276a2b964eb6b137ed56abfe9052",
-      "course_id": "course-v1:openedx+01+2025",
+      "course_id": "course-v1:OpenedX+DemoX+DemoCourse",
       "service_variant": "lms",
       "profile": "a1000001-0001-4000-a001-000000000002",
       "enabled": true,
@@ -72,7 +72,7 @@
     "pk": "b1000001-0001-4000-b001-000000000003",
     "fields": {
       "location_regex": ".*619390d971ba4e6e8b150417e3730d7e",
-      "course_id": "course-v1:openedx+01+2025",
+      "course_id": "course-v1:OpenedX+DemoX+DemoCourse",
       "service_variant": "lms",
       "profile": "a1000001-0001-4000-a001-000000000003",
       "enabled": true,
@@ -96,7 +96,7 @@
     "pk": "b1000001-0001-4000-b001-000000000004",
     "fields": {
       "location_regex": ".*30b3cb3f372a493589a9632c472550a7",
-      "course_id": "course-v1:openedx+01+2025",
+      "course_id": "course-v1:OpenedX+DemoX+DemoCourse",
       "service_variant": "lms",
       "profile": "a1000001-0001-4000-a001-000000000004",
       "enabled": true,
@@ -111,7 +111,7 @@
     "fields": {
       "slug": "demo-educator-assistant",
       "description": "Educator assistant for Studio (CMS). Generates quiz questions from unit content. Custom UI texts. No location filter.",
-      "base_filepath": "base/library_questions_assistant.json",
+      "base_filepath": "base/library_questions_creator.json",
       "content_patch": "{\n  // -----------------------------------------------\n  // Educator assistant in Studio\n  // Helps course authors generate quiz questions.\n  // Custom UI texts, no location restriction.\n  // Uses provider key from AI_EXTENSIONS settings.\n  // -----------------------------------------------\n  \"actuator_config\": {\n    \"UIComponents\": {\n      \"request\": {\n        \"config\": {\n          // Customized educator-facing text\n          \"titleText\": \"Quiz Generator\",\n          \"buttonText\": \"Generate Questions\",\n          \"customMessage\": \"Use AI to create multiple-choice questions from this unit content\",\n        },\n      },\n      \"response\": {\n        \"config\": {\n          \"titleText\": \"Quiz Generator\",\n          \"customMessage\": \"Questions generated successfully\",\n          \"hyperlinkText\": \"Go to library >\",\n        },\n      },\n    },\n  },\n}"
     }
   },
@@ -144,7 +144,7 @@
     "pk": "b1000001-0001-4000-b001-000000000006",
     "fields": {
       "location_regex": ".*a3ada3c77ab74014aa620f3c494e5558",
-      "course_id": "course-v1:openedx+01+2025",
+      "course_id": "course-v1:OpenedX+DemoX+DemoCourse",
       "service_variant": "lms",
       "profile": "a1000001-0001-4000-a001-000000000006",
       "enabled": true,
