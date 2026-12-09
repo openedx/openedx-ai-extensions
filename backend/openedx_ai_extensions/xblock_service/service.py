@@ -13,20 +13,17 @@ the plugin stays decoupled from the XBlock library version shipped by the
 platform.
 """
 
+import copy
+import json
 import logging
+
+from litellm import responses
 
 logger = logging.getLogger(__name__)
 
 
 class AIExtensionsService:
-    """
-    Facade giving XBlocks access to AI workflow profiles.
-
-    ``run_profile`` is currently a stub: it validates the piping from an
-    XBlock through the runtime into this plugin and returns a canned payload.
-    The real implementation will dispatch to the workflows engine
-    (``openedx_ai_extensions.workflows``) using the same signature.
-    """
+    """Facade giving XBlocks access to AI workflow profiles."""
 
     def __init__(self, **kwargs):
         self.runtime = kwargs.get("runtime")
@@ -49,29 +46,57 @@ class AIExtensionsService:
         scope_ids = getattr(self.xblock, "scope_ids", None)
         return getattr(scope_ids, "user_id", None)
 
-    def run_profile(self, profile_id, user_input):
-        """
-        Run the AI workflow profile ``profile_id`` with ``user_input``.
+    def run_profile(self, profile_id, user_input, content_patch=None, location_id=None, action="run"):
+        """Run a profile with optional request-scoped configuration overrides."""
+        if content_patch is not None and not isinstance(content_patch, dict):
+            raise TypeError("content_patch must be a dict")
 
-        STUB: returns a bogus response without calling any workflow or LLM.
-        """
-        logger.info(
-            "ai_extensions service stub called: profile=%s usage_key=%s user_id=%s",
-            profile_id,
-            self.usage_key,
-            self.user_id,
+        # Import lazily so entry-point discovery does not require initialized Django apps.
+        from django.conf import settings  # pylint: disable=import-outside-toplevel
+        from django.contrib.auth import get_user_model  # pylint: disable=import-outside-toplevel
+        from openedx_ai_extensions.workflows.models import (  # pylint: disable=import-outside-toplevel
+            AIWorkflowProfile,
+            AIWorkflowScope,
         )
-        return {
-            "status": "ok",
-            "stub": True,
-            "profile_id": profile_id,
-            "response": (
-                f"[stubbed ai_extensions response for profile {profile_id!r}]"
-            ),
-            "context": {
-                "usage_key": str(self.usage_key) if self.usage_key else None,
-                "course_key": str(self.course_key) if self.course_key else None,
-                "user_id": self.user_id,
-            },
-            "echo": user_input,
+        from openedx_ai_extensions.workflows.template_utils import (  # pylint: disable=import-outside-toplevel
+            merge_template_with_patch,
+        )
+
+        if self.user_id is None:
+            raise ValueError("A runtime user is required to run an AI workflow profile")
+        user = get_user_model().objects.get(id=self.user_id)
+        profile = AIWorkflowProfile.objects.get(slug=profile_id)
+
+        location = location_id or self.usage_key
+        course_key = getattr(location, "context_key", None) or self.course_key
+        context = {
+            "course_id": str(course_key) if course_key else None,
+            "location_id": str(location) if location else None,
         }
+
+        # Sessions require a persistent scope. Keep one internal scope per profile/course;
+        # the session's usage key still isolates each block's conversation.
+        scope, _ = AIWorkflowScope.objects.get_or_create(
+            profile=profile,
+            course_id=course_key,
+            location_regex=None,
+            ui_slot_selector_id="xblock",
+            service_variant=getattr(settings, "SERVICE_VARIANT", "lms"),
+            defaults={"enabled": True},
+        )
+
+        if content_patch:
+            profile = copy.copy(profile)
+            profile.content_patch = json.dumps(
+                merge_template_with_patch(profile.content_patch_dict, content_patch)
+            )
+            profile.__dict__.pop("config", None)
+
+        scope.profile = profile
+        scope.location_id = context["location_id"]
+        return scope.execute(
+            user_input=user_input,
+            action=action,
+            user=user,
+            running_context=context,
+        )
