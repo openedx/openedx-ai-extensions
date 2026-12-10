@@ -949,6 +949,9 @@ def test_session_orchestrator_in_memory_scope_creates_new_sessions(
     assert first.pk != second.pk
     assert first.scope is None and second.scope is None
     assert str(first.location_id) == location
+    # A persisted profile is the source of truth, so no config copy is stored.
+    assert first.profile == in_memory_scope.profile
+    assert "profile_config" not in first.metadata
 
 
 @pytest.mark.django_db
@@ -1023,3 +1026,83 @@ def test_async_task_runs_with_enqueued_profile_after_scope_reassignment(
 
     session.refresh_from_db()
     assert session.metadata["task_status"] == "completed"
+
+
+@pytest.fixture
+def in_memory_profile_scope(course_key):  # pylint: disable=redefined-outer-name
+    """An unsaved scope with an unsaved profile, both built from a spec."""
+    profile = AIWorkflowProfile(
+        slug="spec-profile",
+        base_filepath="base/summary.json",
+        content_patch='{"processor_config": {"LLMProcessor": {"api_key": "sk-secret"}}}',
+    )
+    return AIWorkflowScope(profile=profile, course_id=course_key)
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_in_memory_profile_stores_redacted_config(
+    user, in_memory_profile_scope  # pylint: disable=redefined-outer-name
+):
+    """An unsaved profile leaves profile=None and keeps a redacted copy of its config."""
+    session = SessionBasedOrchestrator(in_memory_profile_scope, user, {}).session
+
+    session.refresh_from_db()
+    assert session.profile is None
+    snapshot = session.metadata["profile_config"]
+    assert snapshot["orchestrator_class"] == "DirectLLMResponse"
+    assert snapshot["processor_config"]["LLMProcessor"]["api_key"] == "[REDACTED]"
+    assert AIWorkflowProfile.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_in_memory_profile_resumes_by_id(
+    user, in_memory_profile_scope  # pylint: disable=redefined-outer-name
+):
+    """A profile-less session can be resumed by id from an in-memory profile."""
+    session = SessionBasedOrchestrator(in_memory_profile_scope, user, {}).session
+
+    resumed = SessionBasedOrchestrator(in_memory_profile_scope, user, {"session_id": str(session.id)}).session
+
+    assert resumed.pk == session.pk
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_persisted_profile_rejects_profileless_session(
+    user, workflow_scope, in_memory_profile_scope  # pylint: disable=redefined-outer-name
+):
+    """A profile-less session can't be resumed under a persisted profile."""
+    session = SessionBasedOrchestrator(in_memory_profile_scope, user, {}).session
+
+    with pytest.raises(AIWorkflowSession.DoesNotExist):
+        SessionBasedOrchestrator(workflow_scope, user, {"session_id": str(session.id)})
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_in_memory_profile_rejects_other_spec(
+    user, course_key, in_memory_profile_scope  # pylint: disable=redefined-outer-name
+):
+    """A profile-less session can't be resumed by an in-memory profile with a different config."""
+    session = SessionBasedOrchestrator(in_memory_profile_scope, user, {}).session
+    other_scope = AIWorkflowScope(
+        profile=AIWorkflowProfile(slug="other-spec", base_filepath="base/custom_prompt.json", content_patch="{}"),
+        course_id=course_key,
+    )
+
+    with pytest.raises(AIWorkflowSession.DoesNotExist):
+        SessionBasedOrchestrator(other_scope, user, {"session_id": str(session.id)})
+
+
+@pytest.mark.django_db
+@patch(
+    "openedx_ai_extensions.workflows.orchestrators.session_based_orchestrator"
+    "._execute_orchestrator_async"
+)
+def test_session_orchestrator_run_async_requires_persisted_profile(
+    mock_task, user, in_memory_profile_scope  # pylint: disable=redefined-outer-name
+):
+    """run_async fails before enqueueing when the worker would have no profile to rebuild from."""
+    orchestrator = SessionBasedOrchestrator(in_memory_profile_scope, user, {})
+
+    with pytest.raises(ValueError):
+        orchestrator.run_async({})
+    mock_task.delay.assert_not_called()

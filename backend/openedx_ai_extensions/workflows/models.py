@@ -453,6 +453,8 @@ class AIWorkflowSession(models.Model):
     )
     profile = models.ForeignKey(
         AIWorkflowProfile,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         help_text="AI workflow profile associated with this session",
     )

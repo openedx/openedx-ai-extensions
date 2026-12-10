@@ -7,6 +7,7 @@ from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
 
 from openedx_ai_extensions.processors import SubmissionProcessor
+from openedx_ai_extensions.utils import redact_sensitive_config
 from openedx_ai_extensions.workflows.models import AIWorkflowSession
 
 from .base_orchestrator import BaseOrchestrator
@@ -125,18 +126,27 @@ class SessionBasedOrchestrator(BaseOrchestrator):
 
     def _get_session(self, session_id):
         """Resolve the session by id, create one for an in-memory scope, or fall back to the scope lookup."""
+        # pk alone is not enough: UUID pks are set before save.
+        # An in-memory profile can't be stored as a FK, so its sessions keep profile=None.
+        profile = None if self.profile._state.adding else self.profile  # pylint: disable=protected-access
         if session_id:
             # User keeps a guessed UUID private; profile keeps another workflow's session from being resumed here.
-            return AIWorkflowSession.objects.get(id=session_id, user=self.user, profile=self.profile)
-        # pk alone is not enough: UUID pks are set before save.
+            session = AIWorkflowSession.objects.get(id=session_id, user=self.user, profile=profile)
+            # Profile-less sessions have no FK to compare, so match the config copy they were created with.
+            snapshot = session.metadata.get("profile_config")
+            if profile is None and snapshot is not None and snapshot != redact_sensitive_config(self.profile.config):
+                raise AIWorkflowSession.DoesNotExist("Session belongs to a different profile")
+            return session
         if self.workflow._state.adding:  # pylint: disable=protected-access
             # In-memory scopes may hold several sessions per location: callers keep the id to resume.
             return AIWorkflowSession.objects.create(
                 user=self.user,
                 scope=None,
-                profile=self.profile,
+                profile=profile,
                 course_id=self.course_id,
                 location_id=self.location_id,
+                # Without a profile row, keep what the session ran with; secrets are redacted.
+                metadata={"profile_config": redact_sensitive_config(self.profile.config)} if profile is None else {},
             )
         return self._lookup_session()
 
