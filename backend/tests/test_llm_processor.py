@@ -1684,3 +1684,13 @@ def test_generate_flashcards_clears_input_data(
     messages = call_kwargs["messages"]
     user_messages = [m for m in messages if m.get("role") == "user"]
     assert len(user_messages) == 0
+
+
+def test_streaming_tool_calls_skips_usage_only_chunk(llm_processor):  # pylint: disable=redefined-outer-name
+    """The final include_usage chunk has empty choices and must not break the stream."""
+    text_chunk = Mock(choices=[MockChoice(delta=MockDelta("Hello"))], usage=None)
+    usage_chunk = Mock(choices=[], usage=Mock(total_tokens=10))
+
+    chunks = list(llm_processor._handle_streaming_tool_calls([text_chunk, usage_chunk], {"messages": []}))
+
+    assert chunks == [text_chunk]
