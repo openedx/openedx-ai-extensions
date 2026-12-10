@@ -217,6 +217,45 @@ def test_workflow_session_get_or_create(
 
 
 @pytest.mark.django_db
+def test_workflow_session_without_scope(
+    user, course_key, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """A session can retain its execution context without a persisted scope."""
+    location = BlockUsageLocator(course_key, block_type="vertical", block_id="unit-123")
+
+    session = AIWorkflowSession.objects.create(
+        user=user,
+        scope=None,
+        profile=workflow_profile,
+        course_id=course_key,
+        location_id=location,
+    )
+
+    session.refresh_from_db()
+    assert session.scope is None
+    assert session.profile == workflow_profile
+    assert session.course_id == course_key
+    assert session.location_id == location
+
+
+@pytest.mark.django_db
+def test_workflow_session_scope_delete_cascades(
+    user, workflow_scope, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """Deleting a persisted scope still deletes its associated sessions."""
+    session = AIWorkflowSession.objects.create(
+        user=user,
+        scope=workflow_scope,
+        profile=workflow_profile,
+    )
+    session_id = session.id
+
+    workflow_scope.delete()
+
+    assert not AIWorkflowSession.objects.filter(id=session_id).exists()
+
+
+@pytest.mark.django_db
 def test_workflow_session_save(
     user, course_key, workflow_scope, workflow_profile
 ):  # pylint: disable=redefined-outer-name
