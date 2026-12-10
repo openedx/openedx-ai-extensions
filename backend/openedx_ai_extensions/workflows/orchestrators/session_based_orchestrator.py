@@ -47,6 +47,8 @@ def _execute_orchestrator_async(task_self, session_id, action, params=None):
         context = {
             'course_id': str(session.course_id) if session.course_id is not None else None,
             'location_id': str(location_id) if location_id is not None else None,
+            # Without it the rebuilt orchestrator may look up a different row than the one enqueued.
+            'session_id': str(session.id),
         }
 
         # 3. Resolve and instantiate orchestrator via centralized factory
@@ -120,8 +122,8 @@ class SessionBasedOrchestrator(BaseOrchestrator):
     def _get_session(self, session_id):
         """Resolve the session by id, create one for an in-memory scope, or fall back to the scope lookup."""
         if session_id:
-            # Filtering by user keeps a guessed UUID from exposing another user's session.
-            return AIWorkflowSession.objects.get(id=session_id, user=self.user)
+            # User keeps a guessed UUID private; profile keeps another workflow's session from being resumed here.
+            return AIWorkflowSession.objects.get(id=session_id, user=self.user, profile=self.profile)
         # pk alone is not enough: UUID pks are set before save.
         if self.workflow._state.adding:  # pylint: disable=protected-access
             # In-memory scopes may hold several sessions per location: callers keep the id to resume.
@@ -320,6 +322,7 @@ class CourseSessionOrchestrator(ScopedSessionOrchestrator):  # pylint: disable=a
             user=self.user,
             profile=self.workflow.profile,
             course_id=self.course_id,
+            scope__isnull=False,  # scope-less rows belong to in-memory scopes and can't run async
         ).order_by("created_at").first()
         if session is None:
             session = AIWorkflowSession.objects.create(

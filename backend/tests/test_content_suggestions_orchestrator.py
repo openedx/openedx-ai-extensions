@@ -634,3 +634,17 @@ def test_session_tolerates_pre_existing_duplicate_scope_rows(
     later_orchestrator = make_orchestrator(scope_b, user, course_key)
 
     assert later_orchestrator.session.id == first.id
+
+
+@pytest.mark.django_db
+def test_session_ignores_scope_less_rows(
+    workflow_profile, course_key, user,  # pylint: disable=redefined-outer-name
+):
+    """A scope-less row from an in-memory scope is not picked as the shared course session."""
+    AIWorkflowSession.objects.create(user=user, scope=None, profile=workflow_profile, course_id=course_key)
+    scope = AIWorkflowScope.objects.create(
+        location_regex=".*", course_id=course_key, service_variant="cms",
+        profile=workflow_profile, ui_slot_selector_id="sidebar1", enabled=True,
+    )
+
+    assert make_orchestrator(scope, user, course_key).session.scope == scope

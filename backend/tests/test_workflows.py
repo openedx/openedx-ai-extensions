@@ -949,6 +949,18 @@ def test_session_orchestrator_in_memory_scope_creates_new_sessions(
 
 
 @pytest.mark.django_db
+def test_session_orchestrator_rejects_session_id_of_other_profile(
+    user, workflow_scope  # pylint: disable=redefined-outer-name
+):
+    """A session from another profile can't be resumed under this workflow."""
+    other = AIWorkflowProfile.objects.create(slug="other", base_filepath="base/summary.json", content_patch="{}")
+    session = AIWorkflowSession.objects.create(user=user, scope=None, profile=other)
+
+    with pytest.raises(AIWorkflowSession.DoesNotExist):
+        SessionBasedOrchestrator(workflow_scope, user, {"session_id": str(session.id)})
+
+
+@pytest.mark.django_db
 def test_session_orchestrator_persisted_scope_keeps_lookup(
     user, workflow_scope  # pylint: disable=redefined-outer-name
 ):
