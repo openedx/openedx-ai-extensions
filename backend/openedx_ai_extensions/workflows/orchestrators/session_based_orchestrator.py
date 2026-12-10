@@ -115,13 +115,40 @@ class SessionBasedOrchestrator(BaseOrchestrator):
     def __init__(self, workflow, user, context):
 
         super().__init__(workflow, user, context)
-        self.session, _ = AIWorkflowSession.objects.get_or_create(
+        self.session = self._get_session(context.get("session_id"))
+
+    def _get_session(self, session_id):
+        """Resolve the session by id, create one for an in-memory scope, or fall back to the scope lookup."""
+        if session_id:
+            # Filtering by user keeps a guessed UUID from exposing another user's session.
+            return AIWorkflowSession.objects.get(id=session_id, user=self.user)
+        # pk alone is not enough: UUID pks are set before save.
+        if self.workflow._state.adding:  # pylint: disable=protected-access
+            # In-memory scopes may hold several sessions per location: callers keep the id to resume.
+            return AIWorkflowSession.objects.create(
+                user=self.user,
+                scope=None,
+                profile=self.profile,
+                course_id=self.course_id,
+                location_id=self.location_id,
+            )
+        return self._lookup_session()
+
+    def _lookup_session(self):
+        """Find or create the session keyed on the persisted scope."""
+        session, _ = AIWorkflowSession.objects.get_or_create(
             user=self.user,
             scope=self.workflow,
             profile=self.workflow.profile,
             course_id=self.course_id,
             location_id=self.location_id,
         )
+        return session
+
+    def _check_async_supported(self):
+        # The Celery task rebuilds the orchestrator from session.scope, so it cannot run without one.
+        if self.session.scope_id is None:
+            raise ValueError("Async runs require a session with a persisted scope")
 
     def clear_session(self, _):
         self.session.delete()
@@ -154,6 +181,7 @@ class SessionBasedOrchestrator(BaseOrchestrator):
             input_data: Input data to pass to the run method
         """
 
+        self._check_async_supported()
         self.session.course_id = self.course_id
         self.session.location_id = self.location_id
         self.session.metadata = self.session.metadata or {}
@@ -218,19 +246,18 @@ class ScopedSessionOrchestrator(SessionBasedOrchestrator):  # pylint: disable=ab
     """
     Orchestrator that follows the scope's location specificity for sessions.
 
-    Intentionally skips ``SessionBasedOrchestrator.__init__`` to avoid creating
-    a location-specific session; instead creates a course-scoped session
-    shared across locations.
+    Overrides the scope lookup to avoid a location-specific session; instead
+    uses a course-scoped session shared across locations.
     """
 
-    def __init__(self, workflow, user, context):  # pylint: disable=super-init-not-called
-        BaseOrchestrator.__init__(self, workflow, user, context)  # pylint: disable=non-parent-init-called
-        self.session, _ = AIWorkflowSession.objects.get_or_create(
+    def _lookup_session(self):
+        session, _ = AIWorkflowSession.objects.get_or_create(
             user=self.user,
             scope=self.workflow,
             profile=self.workflow.profile,
             course_id=self.course_id,
         )
+        return session
 
     def run_async(self, input_data):
         """
@@ -243,6 +270,7 @@ class ScopedSessionOrchestrator(SessionBasedOrchestrator):  # pylint: disable=ab
         without risking an integrity-error collision with any pre-existing
         location-scoped session.
         """
+        self._check_async_supported()
         self.session.course_id = self.course_id
         self.session.metadata = self.session.metadata or {}
         self.session.metadata['task_status'] = 'processing'
@@ -287,17 +315,17 @@ class CourseSessionOrchestrator(ScopedSessionOrchestrator):  # pylint: disable=a
     MultipleObjectsReturned once a second scope creates its own row.
     """
 
-    def __init__(self, workflow, user, context):  # pylint: disable=super-init-not-called
-        BaseOrchestrator.__init__(self, workflow, user, context)  # pylint: disable=non-parent-init-called
-        self.session = AIWorkflowSession.objects.filter(
+    def _lookup_session(self):
+        session = AIWorkflowSession.objects.filter(
             user=self.user,
             profile=self.workflow.profile,
             course_id=self.course_id,
         ).order_by("created_at").first()
-        if self.session is None:
-            self.session = AIWorkflowSession.objects.create(
+        if session is None:
+            session = AIWorkflowSession.objects.create(
                 user=self.user,
                 scope=self.workflow,
                 profile=self.workflow.profile,
                 course_id=self.course_id,
             )
+        return session
