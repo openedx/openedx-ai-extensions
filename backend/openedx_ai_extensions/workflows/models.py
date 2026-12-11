@@ -446,11 +446,15 @@ class AIWorkflowSession(models.Model):
     )
     scope = models.ForeignKey(
         AIWorkflowScope,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         help_text="AI workflow scope associated with this session",
     )
     profile = models.ForeignKey(
         AIWorkflowProfile,
+        null=True,
+        blank=True,
         on_delete=models.CASCADE,
         help_text="AI workflow profile associated with this session",
     )
