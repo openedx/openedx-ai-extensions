@@ -15,6 +15,10 @@ from openedx_ai_extensions.workflows.models import AIWorkflowProfile, AIWorkflow
 from openedx_ai_extensions.workflows.orchestrators import BaseOrchestrator
 from openedx_ai_extensions.workflows.orchestrators.direct_orchestrator import DirectLLMResponse
 from openedx_ai_extensions.workflows.orchestrators.mock_orchestrator import MockResponse, MockStreamResponse
+from openedx_ai_extensions.workflows.orchestrators.session_based_orchestrator import (
+    SessionBasedOrchestrator,
+    _execute_orchestrator_async,
+)
 from openedx_ai_extensions.workflows.orchestrators.threaded_orchestrator import ThreadedLLMResponse
 
 User = get_user_model()
@@ -214,6 +218,45 @@ def test_workflow_session_get_or_create(
 
     assert session.id == session2.id
     assert created2 is False
+
+
+@pytest.mark.django_db
+def test_workflow_session_without_scope(
+    user, course_key, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """A session can retain its execution context without a persisted scope."""
+    location = BlockUsageLocator(course_key, block_type="vertical", block_id="unit-123")
+
+    session = AIWorkflowSession.objects.create(
+        user=user,
+        scope=None,
+        profile=workflow_profile,
+        course_id=course_key,
+        location_id=location,
+    )
+
+    session.refresh_from_db()
+    assert session.scope is None
+    assert session.profile == workflow_profile
+    assert session.course_id == course_key
+    assert session.location_id == location
+
+
+@pytest.mark.django_db
+def test_workflow_session_scope_delete_cascades(
+    user, workflow_scope, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """Deleting a persisted scope still deletes its associated sessions."""
+    session = AIWorkflowSession.objects.create(
+        user=user,
+        scope=workflow_scope,
+        profile=workflow_profile,
+    )
+    session_id = session.id
+
+    workflow_scope.delete()
+
+    assert not AIWorkflowSession.objects.filter(id=session_id).exists()
 
 
 @pytest.mark.django_db
@@ -854,3 +897,129 @@ def test_threaded_orchestrator_handles_invalid_error_marker_fallback(
     messages = mock_submission.update_chat_submission.call_args[0][0]
     final_response = next(m["content"] for m in messages if m["role"] == "assistant")
     assert '||{"invalid_json": true||' in final_response
+
+
+# ============================================================================
+# SessionBasedOrchestrator session resolution
+# ============================================================================
+
+
+@pytest.fixture
+def in_memory_scope(workflow_profile, course_key):  # pylint: disable=redefined-outer-name
+    """An unsaved scope, as built from a spec without touching the database."""
+    return AIWorkflowScope(profile=workflow_profile, course_id=course_key)
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_resolves_session_by_id(
+    user, workflow_scope, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """A session_id in the context returns that exact session, skipping the scope lookup."""
+    session = AIWorkflowSession.objects.create(user=user, scope=None, profile=workflow_profile)
+
+    orchestrator = SessionBasedOrchestrator(workflow_scope, user, {"session_id": str(session.id)})
+
+    assert orchestrator.session == session
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_rejects_session_id_of_other_user(
+    user, workflow_scope, workflow_profile  # pylint: disable=redefined-outer-name
+):
+    """Another user's session_id raises instead of exposing or creating a session."""
+    other = User.objects.create_user(username="other", email="other@example.com", password="x")
+    session = AIWorkflowSession.objects.create(user=other, scope=None, profile=workflow_profile)
+
+    with pytest.raises(AIWorkflowSession.DoesNotExist):
+        SessionBasedOrchestrator(workflow_scope, user, {"session_id": str(session.id)})
+    assert AIWorkflowSession.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_in_memory_scope_creates_new_sessions(
+    user, course_key, in_memory_scope  # pylint: disable=redefined-outer-name
+):
+    """An unsaved scope gets a fresh scope-less session each time, even for the same location."""
+    location = "block-v1:edX+DemoX+Demo_Course+type@vertical+block@test_unit_1"
+    context = {"course_id": str(course_key), "location_id": location}
+
+    first = SessionBasedOrchestrator(in_memory_scope, user, context).session
+    second = SessionBasedOrchestrator(in_memory_scope, user, context).session
+
+    assert first.pk != second.pk
+    assert first.scope is None and second.scope is None
+    assert str(first.location_id) == location
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_rejects_session_id_of_other_profile(
+    user, workflow_scope  # pylint: disable=redefined-outer-name
+):
+    """A session from another profile can't be resumed under this workflow."""
+    other = AIWorkflowProfile.objects.create(slug="other", base_filepath="base/summary.json", content_patch="{}")
+    session = AIWorkflowSession.objects.create(user=user, scope=None, profile=other)
+
+    with pytest.raises(AIWorkflowSession.DoesNotExist):
+        SessionBasedOrchestrator(workflow_scope, user, {"session_id": str(session.id)})
+
+
+@pytest.mark.django_db
+def test_session_orchestrator_persisted_scope_keeps_lookup(
+    user, workflow_scope  # pylint: disable=redefined-outer-name
+):
+    """Without session_id, a persisted scope still reuses its keyed session."""
+    context = {"course_id": str(workflow_scope.course_id), "location_id": None}
+
+    first = SessionBasedOrchestrator(workflow_scope, user, context).session
+    second = SessionBasedOrchestrator(workflow_scope, user, context).session
+
+    assert first.pk == second.pk
+    assert first.scope == workflow_scope
+
+
+@pytest.mark.django_db
+@patch(
+    "openedx_ai_extensions.workflows.orchestrators.session_based_orchestrator"
+    "._execute_orchestrator_async"
+)
+def test_session_orchestrator_run_async_requires_persisted_scope(
+    mock_task, user, in_memory_scope  # pylint: disable=redefined-outer-name
+):
+    """run_async fails before enqueueing when the session has no scope to rebuild from."""
+    orchestrator = SessionBasedOrchestrator(in_memory_scope, user, {})
+
+    with pytest.raises(ValueError):
+        orchestrator.run_async({})
+    mock_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+@patch.object(ThreadedLLMResponse, "run", return_value={"status": "completed", "response": "ok"})
+def test_async_task_runs_with_enqueued_profile_after_scope_reassignment(
+    _mock_run, user, workflow_scope  # pylint: disable=redefined-outer-name
+):
+    """The task completes with the session's profile even if the scope now points to another profile."""
+    chat_profile, other_chat_profile = (
+        AIWorkflowProfile.objects.create(
+            slug=slug,
+            base_filepath="base/summary.json",
+            content_patch='{"orchestrator_class": "ThreadedLLMResponse"}',
+        )
+        for slug in ("test-chat", "test-chat-other")
+    )
+    workflow_scope.profile = chat_profile
+    workflow_scope.save()
+    session = AIWorkflowSession.objects.create(
+        user=user, scope=workflow_scope, profile=chat_profile, course_id=workflow_scope.course_id,
+        metadata={"task_status": "processing"},
+    )
+    # Reassigned after enqueueing.
+    workflow_scope.profile = other_chat_profile
+    workflow_scope.save()
+
+    _execute_orchestrator_async.apply(
+        kwargs={"session_id": session.id, "action": "run", "params": {"input_data": {}}}
+    ).get()
+
+    session.refresh_from_db()
+    assert session.metadata["task_status"] == "completed"
