@@ -53,9 +53,13 @@ def _execute_orchestrator_async(task_self, session_id, action, params=None):
 
         # 3. Resolve and instantiate orchestrator via centralized factory
         orchestrator_name = session.profile.orchestrator_class
+        # Run with the profile the session was enqueued with, even if the scope was reassigned since;
+        # otherwise the factory builds another class and the session_id lookup can't find this row.
+        workflow = session.scope
+        workflow.profile = session.profile
         try:
             orchestrator = BaseOrchestrator.get_orchestrator(
-                workflow=session.scope,
+                workflow=workflow,
                 user=session.user,
                 context=context,
             )

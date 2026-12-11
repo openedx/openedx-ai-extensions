@@ -15,7 +15,10 @@ from openedx_ai_extensions.workflows.models import AIWorkflowProfile, AIWorkflow
 from openedx_ai_extensions.workflows.orchestrators import BaseOrchestrator
 from openedx_ai_extensions.workflows.orchestrators.direct_orchestrator import DirectLLMResponse
 from openedx_ai_extensions.workflows.orchestrators.mock_orchestrator import MockResponse, MockStreamResponse
-from openedx_ai_extensions.workflows.orchestrators.session_based_orchestrator import SessionBasedOrchestrator
+from openedx_ai_extensions.workflows.orchestrators.session_based_orchestrator import (
+    SessionBasedOrchestrator,
+    _execute_orchestrator_async,
+)
 from openedx_ai_extensions.workflows.orchestrators.threaded_orchestrator import ThreadedLLMResponse
 
 User = get_user_model()
@@ -988,3 +991,35 @@ def test_session_orchestrator_run_async_requires_persisted_scope(
     with pytest.raises(ValueError):
         orchestrator.run_async({})
     mock_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+@patch.object(ThreadedLLMResponse, "run", return_value={"status": "completed", "response": "ok"})
+def test_async_task_runs_with_enqueued_profile_after_scope_reassignment(
+    _mock_run, user, workflow_scope  # pylint: disable=redefined-outer-name
+):
+    """The task completes with the session's profile even if the scope now points to another profile."""
+    chat_profile, other_chat_profile = (
+        AIWorkflowProfile.objects.create(
+            slug=slug,
+            base_filepath="base/summary.json",
+            content_patch='{"orchestrator_class": "ThreadedLLMResponse"}',
+        )
+        for slug in ("test-chat", "test-chat-other")
+    )
+    workflow_scope.profile = chat_profile
+    workflow_scope.save()
+    session = AIWorkflowSession.objects.create(
+        user=user, scope=workflow_scope, profile=chat_profile, course_id=workflow_scope.course_id,
+        metadata={"task_status": "processing"},
+    )
+    # Reassigned after enqueueing.
+    workflow_scope.profile = other_chat_profile
+    workflow_scope.save()
+
+    _execute_orchestrator_async.apply(
+        kwargs={"session_id": session.id, "action": "run", "params": {"input_data": {}}}
+    ).get()
+
+    session.refresh_from_db()
+    assert session.metadata["task_status"] == "completed"
