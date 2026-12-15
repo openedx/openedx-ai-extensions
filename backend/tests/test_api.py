@@ -1423,3 +1423,20 @@ def test_handle_ai_errors_maps_parse_error_to_400():
     data = json.loads(response.content)
     assert data["error"]["code"] == "parse_error"
     assert data["status"] == "error"
+
+
+def test_handle_ai_errors_auth_error_evicts_cached_oauth_tokens():
+    """An AuthenticationError drops cached OAuth tokens so the next request fetches a fresh one."""
+    # pylint: disable=import-outside-toplevel
+    from litellm.exceptions import AuthenticationError
+
+    from openedx_ai_extensions.processors.llm.litellm_base_processor import _oauth_tokens
+    _oauth_tokens[("url", "client", None)] = ("revoked", float("inf"))
+
+    @handle_ai_errors
+    def fake_view(request):
+        raise AuthenticationError(message="401", llm_provider="openai", model="openai/x")
+
+    response = fake_view(Mock())
+    assert json.loads(response.content)["error"]["code"] == "invalid_api_key"
+    assert not _oauth_tokens

@@ -20,6 +20,8 @@ from litellm.exceptions import (
 from rest_framework import status
 from rest_framework.exceptions import ParseError
 
+from openedx_ai_extensions.processors.llm.litellm_base_processor import _oauth_tokens
+
 logger = logging.getLogger(__name__)
 
 # Mapping of exception types to error codes, messages, and HTTP status codes.
@@ -76,6 +78,12 @@ def handle_ai_errors(func):
         except Exception as e:  # pylint: disable=broad-exception-caught
             # 1. Log the exact error with stack trace for backend debugging
             logger.error("AI Workflow Failure: %s", str(e), exc_info=True)
+
+            if isinstance(e, AuthenticationError):
+                # A revoked/rotated OAuth token would otherwise be reused until it expires.
+                # shortcut: clears every profile's token and only on errors that reach this view, not
+                # mid-stream ones; retry-once inside the processor if revocations become frequent.
+                _oauth_tokens.clear()
 
             # 2. Find the mapping for this exception
             error_config = None

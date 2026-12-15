@@ -7,6 +7,7 @@ import time
 
 import httpx
 from django.conf import settings
+from litellm.exceptions import AuthenticationError
 
 from openedx_ai_extensions.functions.decorators import TOOLS_SCHEMA
 from openedx_ai_extensions.models import PromptTemplate
@@ -32,7 +33,9 @@ def get_oauth_token(token_url, client_id, client_secret, scope=None):
     response.raise_for_status()
     payload = response.json()
     token = payload["access_token"]
-    _oauth_tokens[key] = (token, time.time() + payload.get("expires_in", DEFAULT_TOKEN_EXPIRES_IN) - 60)
+    # Some IdPs (e.g. Azure AD v1) send expires_in as a string.
+    expires_in = int(payload.get("expires_in") or DEFAULT_TOKEN_EXPIRES_IN)
+    _oauth_tokens[key] = (token, time.time() + expires_in - 60)
     return token
 
 
@@ -62,8 +65,10 @@ class LitellmProcessor:
         options = self.config.get("options", {}) or {}
 
         base_params = {k.lower(): v for k, v in provider.items()}
-        override_params = {k.lower(): v for k, v in options.items()}
-        self.extra_params = {**base_params, **override_params, **self.extra_params}
+        # OAuth settings come only from Django settings: a profile must not redirect the client secret.
+        override_params = {k.lower(): v for k, v in options.items() if not k.lower().startswith("oauth_")}
+        extra_params = {k: v for k, v in self.extra_params.items() if not k.startswith("oauth_")}
+        self.extra_params = {**base_params, **override_params, **extra_params}
         self._apply_oauth()
 
         model = self.extra_params.get("model")
@@ -121,13 +126,30 @@ class LitellmProcessor:
         """
         oauth_keys = [k for k in self.extra_params if k.startswith("oauth_")]
         oauth = {k[len("oauth_"):]: self.extra_params.pop(k) for k in oauth_keys}
-        if oauth:
+        if not oauth:
+            return
+        missing = {"token_url", "client_id", "client_secret"} - oauth.keys()
+        unknown = oauth.keys() - {"token_url", "client_id", "client_secret", "scope"}
+        if missing or unknown:
+            raise ValueError(
+                f"Invalid OAUTH_* settings for profile '{self.config_profile}': "
+                f"missing {sorted('OAUTH_' + k.upper() for k in missing)}, "
+                f"unsupported {sorted('OAUTH_' + k.upper() for k in unknown)}"
+            )
+        try:
             token = get_oauth_token(**oauth)
-            self.extra_params["api_key"] = token
-            self.extra_params["extra_headers"] = {
-                **(self.extra_params.get("extra_headers") or {}),
-                "Authorization": f"Bearer {token}",
-            }
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            # Surface as an auth error so handle_ai_errors returns its standard auth response.
+            raise AuthenticationError(
+                message=f"OAuth token request failed: {e}",
+                llm_provider="oauth",
+                model=self.extra_params.get("model", ""),
+            ) from e
+        self.extra_params["api_key"] = token
+        self.extra_params["extra_headers"] = {
+            **(self.extra_params.get("extra_headers") or {}),
+            "Authorization": f"Bearer {token}",
+        }
 
     def _load_prompt(self):
         """

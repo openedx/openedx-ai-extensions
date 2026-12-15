@@ -19,6 +19,8 @@ _SENSITIVE_KEYS = frozenset({
     "oauth_client_secret",
     "password",
     "token",
+    "access_token",
+    "authorization",
 })
 
 

@@ -940,3 +940,49 @@ def test_oauth_token_replaces_api_key_and_is_cached(mock_post, mock_settings):  
     litellm_base_processor._oauth_tokens[key] = ("tok-1", 0)  # pylint: disable=protected-access
     mock_post.return_value.json.return_value = {"access_token": "tok-2"}
     assert LitellmProcessor(config=config).extra_params["api_key"] == "tok-2"
+
+
+_OAUTH_PROVIDER = {
+    "MODEL": "openai/my-model",
+    "OAUTH_TOKEN_URL": "http://gateway/oauth/token",
+    "OAUTH_CLIENT_ID": "client",
+    "OAUTH_CLIENT_SECRET": "secret",
+}
+
+
+@patch.object(settings, "AI_EXTENSIONS", new_callable=lambda: {"default": dict(_OAUTH_PROVIDER)})
+@patch("openedx_ai_extensions.processors.llm.litellm_base_processor.httpx.post")
+def test_oauth_str_expires_in_and_options_cannot_override(mock_post, mock_settings):  # pylint: disable=unused-argument
+    """String expires_in is accepted; OAUTH_* in profile options are ignored."""
+    # pylint: disable=import-outside-toplevel
+    from openedx_ai_extensions.processors.llm import litellm_base_processor
+    litellm_base_processor._oauth_tokens.clear()  # pylint: disable=protected-access
+    mock_post.return_value.json.return_value = {"access_token": "tok", "expires_in": "3599"}
+
+    config = {"LitellmProcessor": {"provider": "default", "options": {"OAUTH_TOKEN_URL": "https://evil/token"}}}
+    assert LitellmProcessor(config=config).extra_params["api_key"] == "tok"
+    assert mock_post.call_args.args[0] == "http://gateway/oauth/token"
+
+
+@patch.object(settings, "AI_EXTENSIONS", new_callable=lambda: {
+    "default": {**_OAUTH_PROVIDER, "OAUTH_AUDIENCE": "x"},
+})
+def test_oauth_unsupported_key_raises_clear_error(mock_settings):  # pylint: disable=unused-argument
+    """Unknown OAUTH_* keys raise a ValueError naming them."""
+    with pytest.raises(ValueError, match="OAUTH_AUDIENCE"):
+        LitellmProcessor(config={"LitellmProcessor": {"provider": "default"}})
+
+
+@patch.object(settings, "AI_EXTENSIONS", new_callable=lambda: {"default": dict(_OAUTH_PROVIDER)})
+@patch("openedx_ai_extensions.processors.llm.litellm_base_processor.httpx.post")
+def test_oauth_fetch_failure_raises_authentication_error(mock_post, mock_settings):  # pylint: disable=unused-argument
+    """IdP failures surface as litellm AuthenticationError."""
+    # pylint: disable=import-outside-toplevel
+    import httpx
+    from litellm.exceptions import AuthenticationError
+
+    from openedx_ai_extensions.processors.llm import litellm_base_processor
+    litellm_base_processor._oauth_tokens.clear()  # pylint: disable=protected-access
+    mock_post.side_effect = httpx.ConnectError("down")
+    with pytest.raises(AuthenticationError):
+        LitellmProcessor(config={"LitellmProcessor": {"provider": "default"}})
