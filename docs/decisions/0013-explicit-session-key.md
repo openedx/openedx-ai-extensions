@@ -121,7 +121,7 @@ def _required(item, name, reach):
 | Orchestrator | Default reach |
 |---|---|
 | `ThreadedLLMResponse` | `block` |
-| `EducatorAssistantOrchestrator` | `block` |
+| `EducatorAssistantOrchestrator` | `course` |
 | `FlashCardsOrchestrator` | `scope` |
 | `ContentSuggestionsOrchestrator` | `course` |
 
@@ -167,7 +167,7 @@ class ContentSuggestionsOrchestrator(SessionBasedOrchestrator):
     default_session_reach = SessionReach.COURSE
 ```
 
-`ThreadedLLMResponse` and `EducatorAssistantOrchestrator` no longer separate sessions by scope inside the same block: two scopes using the same profile on the same block now share one session. No shipped profile configuration produces that case today. When separate conversations are wanted, the scopes should point to different profiles, since the profile is part of the identity.
+`ThreadedLLMResponse` no longer separates sessions by scope inside the same block: two scopes using the same profile on the same block now share one session. No shipped profile configuration produces that case today. When separate conversations are wanted, the scopes should point to different profiles, since the profile is part of the identity.
 
 ### Location reaches the async task explicitly
 
@@ -186,9 +186,9 @@ The result includes `session_key` and `session_id` so the caller can resume a `s
 
 1. Add `session_key` as nullable.
 2. Backfill each row from its profile's `orchestrator_class`:
-   - `ThreadedLLMResponse`, `EducatorAssistantOrchestrator` → `block:<location_id>`
+   - `ThreadedLLMResponse` → `block:<location_id>`
+   - `EducatorAssistantOrchestrator`, `ContentSuggestionsOrchestrator` → `course:<course_id>`
    - `FlashCardsOrchestrator` → `scope:<scope_id>`
-   - `ContentSuggestionsOrchestrator` → `course:<course_id>`
 3. Resolve collisions on `(user, profile, session_key)` without deleting history. In each group, one row keeps the key: the oldest by `created_at` for `course` (the row `CourseSessionOrchestrator` returns today), the most recent by `updated_at` otherwise. The other rows become `single:legacy-<row uuid>`, so they stay in the database but are no longer resolved by default.
 4. Make `session_key` NOT NULL, add the new constraint and drop `unique_together`.
 
@@ -204,7 +204,7 @@ The result includes `session_key` and `session_id` so the caller can resume a `s
 **Negative**
 
 - Course and location information is duplicated between the key and the descriptive columns. The key is the source of truth for identity; the columns are written once at creation.
-- Two scopes with the same profile on the same block now share a session for `ThreadedLLMResponse` and `EducatorAssistantOrchestrator`. If separate conversations are needed, each scope should use its own profile.
+- Two scopes with the same profile on the same block now share a session for `ThreadedLLMResponse`. If separate conversations are needed, each scope should use its own profile.
 - A `scope` whose coverage is widened (for example by clearing its `course_id`) widens the sharing of its sessions accordingly.
 
 ## Out of scope
