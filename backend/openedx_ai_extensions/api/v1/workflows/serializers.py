@@ -15,8 +15,12 @@ _SENSITIVE_KEYS = frozenset({
     "api_key",
     "apikey",
     "secret",
+    "client_secret",
+    "oauth_client_secret",
     "password",
     "token",
+    "access_token",
+    "authorization",
 })
 
 

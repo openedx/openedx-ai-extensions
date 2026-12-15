@@ -77,6 +77,11 @@ Depending on your selected provider, the configuration should look like this:
 - ``API_KEY``: Your authentication key for the provider
 - ``MODEL``: The model identifier in format ``provider/model-name``
 - ``API_BASE``: (Optional) Custom API endpoint for self-hosted solutions
+- ``OAUTH_TOKEN_URL``, ``OAUTH_CLIENT_ID``, ``OAUTH_CLIENT_SECRET``, ``OAUTH_SCOPE``: (Optional) For an
+  OpenAI-compatible endpoint behind OAuth2. An access token is fetched with the client-credentials grant,
+  cached until shortly before it expires, and sent both as ``API_KEY`` and as an ``Authorization: Bearer`` header
+  (so it also reaches gateways behind providers that send ``API_KEY`` in another header, such as ``anthropic/``).
+  ``OAUTH_SCOPE`` may be left out. Example: ``MODEL: "openai/my-model"``, ``API_BASE: "https://llm.example.com/v1"``.
 - Additional LiteLLM parameters can be passed as needed (see `LiteLLM documentation <https://docs.litellm.ai/>`_)
 
 Then enable the plugin:
