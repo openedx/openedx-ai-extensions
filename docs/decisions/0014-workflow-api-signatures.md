@@ -18,9 +18,9 @@ This ADR decides the shape of the API that `openedx-ai-extensions` offers to XBl
 
 ## Decision
 
-### Two entry points, one execution path
+### Three methods: two entry points and one lookup
 
-The service offers two signatures that differ only in where the profile comes from:
+The service offers two signatures that run a workflow and differ only in where the profile comes from, plus one method to find the profiles that can be run by reference:
 
 ```python
 service = self.runtime.service(self, "ai_extensions.v1")
@@ -33,6 +33,20 @@ service.run_config(config, input=..., action="run", session_reach="single", sess
 ```
 
 Both accept the same remaining parameters, run through the same internal path, and return the same result.
+
+```python
+# Discovery: the stored profiles, to learn the slug that run_profile takes.
+service.get_profiles()
+# [{"slug": "flashcards-default", "description": "...", "config": {...}}, ...]
+```
+
+### Discovering profiles
+
+`run_profile` takes a slug, and an XBlock author has no other way to know which slugs exist. `get_profiles()` returns every stored profile as a list of `{"slug", "description", "config"}`, ordered by slug.
+
+- **No sensitive keys.** `config` is the effective configuration with every key of the project's sensitive-key list removed at any depth (the same list and the same function the inline profiles use before they are stored), so provider credentials never reach an XBlock. The keys are removed, not masked, so the shape does not hint at which credentials exist.
+- **Inline profiles are not listed.** They are identified by their content, created per call, and meant to be referenced through the block that defined them, not by slug.
+- **Read-only and unfiltered by block.** The method takes no parameters and creates nothing. It returns the same list to every block, like the profile admin list for any staff user; it is not scoped to a course.
 
 **`action`** names the orchestrator method to call, defaulting to `"run"`, exactly as the REST API does today through `AIWorkflowScope.execute`. The available actions depend on the profile's `orchestrator_class` (`run`, `run_async`, `get_run_status`, `clear_session`, ...). The v1 contract covers the dispatch mechanism, not the list of actions of each orchestrator.
 
@@ -111,7 +125,7 @@ XBlocks never see LiteLLM exception types, so they do not depend on LiteLLM. A s
 
 ### What v1 covers
 
-The two signatures, their session parameters, `action`, the result envelope and the exception hierarchy form the `ai_extensions.v1` contract. Adding an optional parameter is backwards compatible. Removing or changing a parameter, the envelope or the hierarchy requires registering `ai_extensions.v2`.
+The three methods, the session parameters of the two run signatures, `action`, the result envelope and the exception hierarchy form the `ai_extensions.v1` contract. Adding an optional parameter is backwards compatible. Removing or changing a parameter, the envelope or the hierarchy requires registering `ai_extensions.v2`.
 
 ## Consequences
 
@@ -127,6 +141,7 @@ The two signatures, their session parameters, `action`, the result envelope and 
 - Inline profiles accumulate rows: every distinct configuration creates one, and nothing removes them.
 - Inline configurations with secrets can only run synchronously.
 - History reads outside a call depend on server credentials for the remote thread.
+- `get_profiles()` exposes the configuration of every stored profile to any XBlock that wants the service, minus credentials. Prompts, models and options of stored profiles become visible to course authors' code.
 - Orchestrator method names become part of what XBlocks call; renaming an action breaks callers even though the v1 contract itself does not change.
 
 ## Out of scope
