@@ -3,13 +3,37 @@ Base processor for LiteLLM-based processors
 """
 
 import logging
+import time
 
+import httpx
 from django.conf import settings
 
 from openedx_ai_extensions.functions.decorators import TOOLS_SCHEMA
 from openedx_ai_extensions.models import PromptTemplate
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_TOKEN_EXPIRES_IN = 3600
+# shortcut: per-process cache, each worker fetches its own token; move to Django cache if the IdP rate-limits.
+_oauth_tokens = {}
+
+
+def get_oauth_token(token_url, client_id, client_secret, scope=None):
+    """Return a cached OAuth2 client-credentials access token, fetching a new one 60s before expiry."""
+    key = (token_url, client_id, scope)
+    token, expires_at = _oauth_tokens.get(key, (None, 0))
+    if token and time.time() < expires_at:
+        return token
+
+    data = {"grant_type": "client_credentials", "client_id": client_id, "client_secret": client_secret}
+    if scope:
+        data["scope"] = scope
+    response = httpx.post(token_url, data=data, timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    token = payload["access_token"]
+    _oauth_tokens[key] = (token, time.time() + payload.get("expires_in", DEFAULT_TOKEN_EXPIRES_IN) - 60)
+    return token
 
 
 class LitellmProcessor:
@@ -40,6 +64,7 @@ class LitellmProcessor:
         base_params = {k.lower(): v for k, v in provider.items()}
         override_params = {k.lower(): v for k, v in options.items()}
         self.extra_params = {**base_params, **override_params, **self.extra_params}
+        self._apply_oauth()
 
         model = self.extra_params.get("model")
         if not isinstance(model, str) or "/" not in model:
@@ -86,6 +111,23 @@ class LitellmProcessor:
                 }
                 for key, value in self.mcp_configs.items()
             ]
+
+    def _apply_oauth(self):
+        """
+        Swap OAUTH_* provider keys for an OAuth2 client-credentials token sent as API_KEY.
+
+        The token also goes in ``Authorization: Bearer`` via extra_headers, because some
+        providers send API_KEY in another header (anthropic: x-api-key, azure: api-key).
+        """
+        oauth_keys = [k for k in self.extra_params if k.startswith("oauth_")]
+        oauth = {k[len("oauth_"):]: self.extra_params.pop(k) for k in oauth_keys}
+        if oauth:
+            token = get_oauth_token(**oauth)
+            self.extra_params["api_key"] = token
+            self.extra_params["extra_headers"] = {
+                **(self.extra_params.get("extra_headers") or {}),
+                "Authorization": f"Bearer {token}",
+            }
 
     def _load_prompt(self):
         """
