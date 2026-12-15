@@ -1,0 +1,23 @@
+# Local "custom LLM behind OAuth2" for testing openedx-ai-extensions.
+# Joins Tutor's dev network so the LMS reaches it at http://oauth-llm:8000.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ollama:/root/.ollama]
+  oauth-llm:
+    image: python:3.12-slim
+    command: python -u /app/gateway.py
+    volumes: [./gateway.py:/app/gateway.py:ro]
+    environment:
+      CLIENT_ID: openedx
+      CLIENT_SECRET: s3cret
+      TOKEN_TTL: "300"
+      UPSTREAM: http://ollama:11434
+    ports: ["8800:8000"]
+    depends_on: [ollama]
+networks:
+  default:
+    name: tutor_dev_default
+    external: true
+volumes:
+  ollama:
