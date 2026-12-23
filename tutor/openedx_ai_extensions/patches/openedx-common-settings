@@ -13,6 +13,12 @@ AI_EXTENSIONS_LLM_CACHE = {
     "type": {{ llm_cache.get("type", "redis") | tojson }},
     "host": {{ llm_cache.get("host", REDIS_HOST) | tojson }},
     "port": {{ llm_cache.get("port", REDIS_PORT) }},
+    {#- Tutor's password is for Tutor's own Redis: never send it to a custom host. #}
+    {%- set default_password = "" if "host" in llm_cache else (REDIS_PASSWORD or "") %}
+    {%- set llm_cache_password = llm_cache.get("password", default_password) %}
+    {%- if llm_cache_password %}
+    "password": {{ llm_cache_password | tojson }},
+    {%- endif %}
     "ttl": {{ llm_cache.get("ttl", 259200) }},  # 72 hours
 }
 {%- endif %}

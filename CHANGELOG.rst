@@ -48,6 +48,13 @@ Changed
   inserting a widget beside it, so on Verawood the box joins the sidebar's icon
   rail rather than landing next to the sidebar.
 
+Fixed
+=====
+
+* The LLM cache now authenticates with Tutor's ``REDIS_PASSWORD``. With a custom
+  ``host`` in ``AI_EXTENSIONS_LLM_CACHE``, set its ``password`` there too; Tutor's
+  is not sent to it. The password is masked if the cache fails to start.
+
 2.6.0 – 2026-09-01
 **********************************************
 
