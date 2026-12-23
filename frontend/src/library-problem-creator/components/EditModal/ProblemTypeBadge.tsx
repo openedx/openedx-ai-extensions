@@ -1,5 +1,5 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Badge } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import messages from '../../messages';
 
 interface ProblemTypeBadgeProps {

@@ -1,6 +1,5 @@
 import { useRef, useCallback, useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError } from '@edx/frontend-platform/logging';
+import { logError, useIntl } from '../../platform';
 import { pollTaskStatus as pollTaskStatusApi } from '../data/workflowActions';
 import messages from '../messages';
 

@@ -4,8 +4,8 @@
  * This component is injected via the AdditionalCoursePluginSlot
  */
 
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { useToggle } from '@openedx/paragon';
+import { useIntl } from '../platform';
 import { CoursePagesCard } from '../components';
 import { AIExtensionsSettingsModal } from './components';
 import messages from './messages';

@@ -1,7 +1,7 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Card, Collapsible, Form, Stack,
 } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import ProblemTypeBadge from './ProblemTypeBadge';
 import { useLibraryProblemCreatorContext } from '../../context/LibraryProblemCreatorContext';
 import messages from '../../messages';

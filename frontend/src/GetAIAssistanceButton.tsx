@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from './platform';
 
 // Import service modules
 import {

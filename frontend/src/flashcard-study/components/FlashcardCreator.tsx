@@ -1,9 +1,9 @@
 import {
   useState, useCallback, useEffect, useMemo, useRef,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Alert, Icon, StatefulButton } from '@openedx/paragon';
 import { AutoAwesome, SpinnerSimple } from '@openedx/paragon/icons';
+import { useIntl } from '../../platform';
 import { POLLING_ERROR_KEYS, useAsyncTaskPolling } from '../hooks/useAsyncTaskPolling';
 import { generateFlashcards, getSessionResponse } from '../data/workflowActions';
 import { prepareContextData } from '../../services';

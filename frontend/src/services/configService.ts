@@ -2,8 +2,7 @@
  * Configuration Service
  * Handles fetching runtime configuration for AI assistance components
  */
-import { camelCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '../platform';
 import { PluginConfiguration, PluginContext } from '../types';
 import { ProfileStatus } from '../constants';
 

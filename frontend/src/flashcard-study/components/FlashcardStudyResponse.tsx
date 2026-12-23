@@ -1,12 +1,12 @@
 import {
   useState, useCallback, useEffect, useMemo, useRef,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Badge, Button, Icon, ModalDialog,
   Stack, StatefulButton,
 } from '@openedx/paragon';
 import { AutoAwesome, Quiz, SpinnerSimple } from '@openedx/paragon/icons';
+import { useIntl } from '../../platform';
 import Flashcard from './Flashcard';
 import StudyControls from './StudyControls';
 import { useStudySession } from '../hooks/useStudySession';

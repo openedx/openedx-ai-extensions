@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '../../platform';
 import { Flashcard } from '../types';
 import { toRelativeTime } from '../utils';
 import messages from '../messages';

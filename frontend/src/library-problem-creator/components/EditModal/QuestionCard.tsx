@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Badge, Button, Card, Stack,
 } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import QuestionEditor from './QuestionEditor';
 import ProblemTypeBadge from './ProblemTypeBadge';
 import RegenerateForm from './RegenerateForm';

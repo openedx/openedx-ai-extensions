@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { logError } from '@edx/frontend-platform/logging';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Button,
   Alert,
@@ -21,6 +19,7 @@ import {
   Settings,
   ExpandLess,
 } from '@openedx/paragon/icons';
+import { logError, useIntl } from '../platform';
 
 // Import AI services
 import {

@@ -1,10 +1,9 @@
 import React, {
   useState, useEffect, useRef, useCallback,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError } from '@edx/frontend-platform/logging';
 import { Spinner, Alert } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
+import { logError, useIntl } from './platform';
 
 // Import services
 import {

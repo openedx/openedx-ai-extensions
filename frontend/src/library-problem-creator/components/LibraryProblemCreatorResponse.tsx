@@ -1,10 +1,9 @@
 import React, { useCallback } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError } from '@edx/frontend-platform/logging';
 import {
   Alert, Button, Card,
   Hyperlink,
 } from '@openedx/paragon';
+import { logError, useIntl } from '../../platform';
 import { prepareContextData } from '../../services';
 import { PluginContext } from '../../types';
 import { clearSession } from '../data/workflowActions';

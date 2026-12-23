@@ -1,8 +1,8 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Button, ButtonGroup, Container, Icon,
 } from '@openedx/paragon';
 import { AutoAwesome } from '@openedx/paragon/icons';
+import { useIntl } from '../../platform';
 import messages from '../messages';
 
 interface DepthOption {

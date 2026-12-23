@@ -2,8 +2,7 @@
  * AI Assistant Service Module
  * Main workflow service for streaming API calls with timeout support
  */
-import { camelCaseObject, snakeCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, snakeCaseObject } from '../platform';
 import {
   generateRequestId,
   getDefaultEndpoint,

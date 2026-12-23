@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Button, ButtonGroup } from '@openedx/paragon';
+import { useIntl } from '../../platform';
 import { Flashcard } from '../types';
 import { getIntervalChoices } from '../utils';
 import messages from '../messages';

@@ -1,5 +1,5 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Alert } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import QuestionCard from './QuestionCard';
 import { useLibraryProblemCreatorContext } from '../../context/LibraryProblemCreatorContext';
 import messages from '../../messages';
