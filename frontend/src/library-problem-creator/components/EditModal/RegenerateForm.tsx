@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Button, Form, Stack } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import messages from '../../messages';
 
 interface RegenerateFormProps {

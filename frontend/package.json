@@ -9,10 +9,15 @@
       "import": "./dist/index.js",
       "require": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./frontend-base": {
+      "types": "./dist-frontend-base/frontend-base/index.d.ts",
+      "default": "./dist-frontend-base/frontend-base/index.js"
     }
   },
   "files": [
-    "dist/"
+    "dist/",
+    "dist-frontend-base/"
   ],
   "sideEffects": ["**/*.scss", "**/*.css"],
   "repository": {
@@ -37,9 +42,18 @@
   },
   "peerDependencies": {
     "@edx/frontend-platform": "^7.0.0 || ^8.0.0",
+    "@openedx/frontend-base": "^2.0.0-alpha || 0.0.0-dev",
     "@openedx/paragon": "^21.0.0 || ^22.0.0 || ^23.0.0",
     "react": "^17.0.0 || ^18.0.0",
     "react-dom": "^17.0.0 || ^18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@edx/frontend-platform": {
+      "optional": true
+    },
+    "@openedx/frontend-base": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@edx/browserslist-config": "1.1.1",

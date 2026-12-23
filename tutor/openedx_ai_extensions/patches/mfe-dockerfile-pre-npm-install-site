@@ -1,0 +1,13 @@
+{%- if is_frontend_app_enabled("ai-extensions") %}
+### PRE NPM PATCH SITE (AI EXTENSIONS)
+# The site's package.json depends on this tarball: see plugin.py.
+COPY --exclude=**/node_modules --from=ai-extensions-frontend / /openedx/ai-extensions-frontend
+WORKDIR /openedx/ai-extensions-frontend
+RUN npm install --no-audit --no-fund --registry=$NPM_REGISTRY \
+    && npm run build \
+    && rm -f ./*.tgz \
+    && npm pack \
+    && mv ./*.tgz /openedx/ai-extensions-ui.tgz \
+    && rm -rf node_modules
+WORKDIR /openedx/site
+{%- endif %}

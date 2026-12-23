@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getLmsBaseUrl, getStudioBaseUrl, isStudio } from '../platform';
 import { PluginContext } from '../types';
 import { ENDPOINT_TYPES, EndpointType } from '../constants';
 import messages from '../messages';
@@ -81,17 +81,13 @@ export const validateEndpoint = (endpoint: EndpointType = ENDPOINT_TYPES.WORKFLO
 
 /**
  * Get default API endpoint based on environment
- * Uses LMS_BASE_URL or STUDIO_BASE_URL from config
+ * Studio pages call the CMS; every other page calls the LMS
  * @param endpoint - Endpoint type ('workflows' or 'profile')
  * @returns Full endpoint URL
  */
 
 export const getDefaultEndpoint = (endpoint: EndpointType = ENDPOINT_TYPES.WORKFLOWS): string => {
-  const config = getConfig();
-  let baseUrl = config.LMS_BASE_URL as string;
-  if (['authoring'].includes(config.APP_ID)) {
-    baseUrl = config.STUDIO_BASE_URL as string;
-  }
+  const baseUrl = isStudio() ? getStudioBaseUrl() : getLmsBaseUrl();
   return `${baseUrl}/openedx-ai-extensions/v1/${endpoint}/`;
 };
 

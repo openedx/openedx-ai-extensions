@@ -1,6 +1,6 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Button, Icon } from '@openedx/paragon';
 import { ChevronLeft, ChevronRight } from '@openedx/paragon/icons';
+import { useIntl } from '../../../platform';
 import messages from '../../messages';
 
 interface VersionNavigatorProps {

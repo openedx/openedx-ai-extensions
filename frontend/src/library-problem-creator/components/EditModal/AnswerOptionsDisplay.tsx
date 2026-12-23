@@ -1,6 +1,6 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { Form } from '@openedx/paragon';
 import { useState } from 'react';
+import { useIntl } from '../../../platform';
 import { Choice, Question } from '../../types';
 import messages from '../../messages';
 

@@ -180,6 +180,10 @@ Every widget sends its own ``id`` with each backend request. The backend only re
 scope whose **UI Slot Selector ID** exactly matches that value. This guarantees that each
 widget on the page receives its own independently configured workflow.
 
+In a frontend-base site (Willow and above), the widgets have longer ids, such as
+``org.openedx.frontend.widget.aiExtensions.unitAssistant.v1``. Do not use those here: the
+widgets still send the values listed below, so existing scopes keep working.
+
 Common widget IDs
 -----------------
 

@@ -12,12 +12,12 @@
  */
 
 import { useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   FullscreenModal,
   Tabs,
   Tab,
 } from '@openedx/paragon';
+import { useIntl } from '../../platform';
 import WorkflowsConfigTab from './WorkflowsConfigTab';
 import messages from '../messages';
 import { getEntries, REGISTRY_NAMES, AISettingsTab } from '../../extensionRegistry';

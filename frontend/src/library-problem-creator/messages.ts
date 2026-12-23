@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '../platform';
 
 const messages = defineMessages({
   'ai.library.creator.title': {

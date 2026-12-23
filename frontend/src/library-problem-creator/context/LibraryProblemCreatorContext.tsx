@@ -1,8 +1,7 @@
 import React, {
   createContext, useContext, useState, useEffect, useRef, useCallback, useMemo,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError, logInfo } from '@edx/frontend-platform/logging';
+import { logError, logInfo, useIntl } from '../../platform';
 import { prepareContextData } from '../../services';
 import messages from '../messages';
 import { Library } from '../data/library';

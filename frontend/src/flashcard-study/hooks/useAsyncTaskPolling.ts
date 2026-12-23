@@ -1,5 +1,5 @@
 import { useRef, useCallback, useEffect } from 'react';
-import { logError } from '@edx/frontend-platform/logging';
+import { logError } from '../../platform';
 import { pollTaskStatus as pollTaskStatusApi } from '../data/workflowActions';
 
 export const POLLING_INTERVALS = { INITIAL: 10000, EXTENDED: 30000 };

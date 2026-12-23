@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Button, Container, FullscreenModal, Stepper,
 } from '@openedx/paragon';
+import { useIntl } from '../../../platform';
 import ReviewStep from './ReviewStep';
 import SaveStep from './SaveStep';
 import messages from '../../messages';

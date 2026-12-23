@@ -37,7 +37,8 @@ This is an exploratory project developed by edunext as part of FC-111 to investi
 
 **What Works:**
 
-- Frontend integration with Learning MFE and Authoring MFE via plugin slots
+- Frontend integration with Learning and Authoring via slots, both as legacy MFEs and as
+  frontend-base apps
 - Basic content extraction from course unit
 - AI-powered content summarization
 - Modular workflow-based architecture for AI processing

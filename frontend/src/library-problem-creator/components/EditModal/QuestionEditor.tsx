@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logInfo } from '@edx/frontend-platform/logging';
 import {
   Alert, Button, Form, Stack, Tab, Tabs,
 } from '@openedx/paragon';
+import { logInfo, useIntl } from '../../../platform';
 import { useLibraryProblemCreatorContext } from '../../context/LibraryProblemCreatorContext';
 import { Question } from '../../types';
 import { olxToQuestion, questionToJson, questionToOlx } from './utils';

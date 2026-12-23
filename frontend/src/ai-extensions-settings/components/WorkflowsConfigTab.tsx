@@ -8,10 +8,10 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   ActionRow, Alert, Badge, Button, Form, ModalDialog, OverlayTrigger, Spinner, Tooltip,
 } from '@openedx/paragon';
+import { useIntl } from '../../platform';
 import { AIWorkflowProfile, PluginContext, PromptTemplate } from '../../types';
 import {
   fetchProfilesList, fetchPromptTemplate, savePromptTemplate,

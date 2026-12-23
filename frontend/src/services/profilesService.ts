@@ -3,8 +3,7 @@
  * Handles fetching the list of AI Workflow Profiles available for a given course context,
  * and fetching/saving individual prompt templates.
  */
-import { camelCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '../platform';
 import { PluginContext, ProfilesListResponse, PromptTemplate } from '../types';
 import { ENDPOINT_TYPES } from '../constants';
 import { getDefaultEndpoint } from './utils';

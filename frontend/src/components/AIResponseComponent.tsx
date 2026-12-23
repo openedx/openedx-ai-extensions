@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Button, Alert, Collapsible, Card,
 } from '@openedx/paragon';
@@ -8,6 +7,7 @@ import {
   CheckCircle,
   Warning,
 } from '@openedx/paragon/icons';
+import { useIntl } from '../platform';
 import messages from '../messages';
 
 /**

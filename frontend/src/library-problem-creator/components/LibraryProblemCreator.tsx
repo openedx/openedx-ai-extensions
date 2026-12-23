@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Button, Card, Form, Spinner, Stack, useToggle,
 } from '@openedx/paragon';
 import { AutoAwesome } from '@openedx/paragon/icons';
+import { useIntl } from '../../platform';
 import {
   LibraryProblemCreatorProvider,
   LibraryProblemCreatorProviderProps,

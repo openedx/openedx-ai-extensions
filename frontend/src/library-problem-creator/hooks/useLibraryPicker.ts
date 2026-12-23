@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { logError } from '@edx/frontend-platform/logging';
+import { logError, useIntl } from '../../platform';
 import { fetchLibrariesApi, Library } from '../data/library';
 import messages from '../messages';
 

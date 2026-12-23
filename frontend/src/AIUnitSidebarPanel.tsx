@@ -1,6 +1,7 @@
 import React, {
   createContext, useContext, useEffect, useMemo, useState,
 } from 'react';
+// Direct imports, not `./platform`: only the build for legacy MFEs has this file.
 import { getConfig } from '@edx/frontend-platform';
 import type { IntlShape } from '@edx/frontend-platform/i18n';
 import { Stack } from '@openedx/paragon';
@@ -9,6 +10,11 @@ import { AutoAwesome } from '@openedx/paragon/icons';
 import ConfigurableAIAssistance from './ConfigurableAIAssistance';
 import { fetchConfiguration, getDefaultEndpoint, prepareContextData } from './services';
 import messages from './messages';
+import { DEFAULT_UNIT_SIDEBAR_BOXES } from './unitSidebarBoxes';
+import type { AISidebarBox } from './unitSidebarBoxes';
+
+export { DEFAULT_UNIT_SIDEBAR_BOXES };
+export type { AISidebarBox };
 
 /**
  * `react-intl`'s own `MessageDescriptor`, reached through frontend-platform so
@@ -25,25 +31,6 @@ type MessageDescriptor = Parameters<IntlShape['formatMessage']>[0];
 const isPagedSidebarActive = () => (
   (getConfig().ENABLE_UNIT_PAGE_NEW_DESIGN?.toString().toLowerCase() ?? 'true') === 'true'
 );
-
-/**
- * A single AI box rendered inside the sidebar page.
- *
- * `selectorId` is the `ui_slot_selector_id` the backend resolves a workflow
- * profile against. A box whose selector has no configured scope resolves to a
- * 404 and hides itself, so listing a box is always safe.
- */
-export interface AISidebarBox {
-  selectorId: string;
-}
-
-/**
- * Kept as the default so existing AIWorkflowScope rows, which were written
- * against the widget id of the old `Insert` contribution, keep matching.
- */
-export const DEFAULT_UNIT_SIDEBAR_BOXES: AISidebarBox[] = [
-  { selectorId: 'ai-assist-button-course-outline-sidebar' },
-];
 
 interface BoxProps {
   boxes: AISidebarBox[];
@@ -233,7 +220,7 @@ const AIUnitSidebarPanel = ({
           // its boxes are known to have anything in them.
           disabled: probe !== 'configured',
           tooltip: probe === 'none'
-            ? messages['ai.extensions.unit.sidebar.disabled.tooltip']
+            ? messages['ai.extensions.unit.sidebar.not.configured']
             : undefined,
         },
       }
