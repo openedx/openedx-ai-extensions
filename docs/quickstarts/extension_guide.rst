@@ -199,10 +199,11 @@ Your component will receives params from the Profile JSON.
 
    // frontend/src/components/MyRequestComponent.tsx
 
-   const MyRequestComponent = ({ customMessage, buttonText, isLoading }) => (
+   const MyRequestComponent = ({ customMessage, buttonText, isLoading, onAskAI }) => (
        <div className="ai-request-wrapper">
            {customMessage}
-           <button onClick={onAskAI} disabled={isLoading}>
+           {/* The core logs and shows a failed request, then rejects so you can react. */}
+           <button onClick={() => onAskAI().catch(() => {})} disabled={isLoading}>
                {buttonText}
            </button>
        </div>
