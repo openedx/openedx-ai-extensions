@@ -198,8 +198,9 @@ const ConfigurableAIAssistance = ({
         // Type guard for error
         const configErr = err instanceof Error ? err : new Error(String(err));
 
-        // Ignore aborted requests
-        if (configErr.name === 'AbortError' || configErr.message?.includes('aborted')) {
+        // Ignore aborted requests. The signal is checked first because the
+        // authenticated client rewrites a cancellation as a connectivity error.
+        if (abortController.signal.aborted || configErr.name === 'AbortError' || configErr.message?.includes('aborted')) {
           return;
         }
 
