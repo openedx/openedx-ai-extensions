@@ -1,0 +1,3 @@
+{%- if is_frontend_app_enabled("ai-extensions") %}
+addApp(siteConfig, aiExtensionsApp);
+{%- endif %}

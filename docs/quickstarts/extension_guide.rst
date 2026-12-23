@@ -266,6 +266,11 @@ In your ``frontend/src/index.tsx`` (or your plugin's entry point):
 
 The `openedx-ai-badges frontend entry point <https://github.com/eduNEXT/openedx-ai-badges/blob/main/frontend/src/index.tsx>`_ shows a complete example of this registration pattern.
 
+.. _extension-guide-frontend-base:
+
+.. important::
+   In a `frontend-base <https://github.com/openedx/frontend-base>`_ site (Willow and above), import from ``@openedx/openedx-ai-extensions-ui/frontend-base`` instead of ``@openedx/openedx-ai-extensions-ui``, in this step and in every other example of this guide. The main entry point is for legacy MFEs and does not load in a site. Each entry point also has its own registry, so a component registered through the wrong one is never found.
+
 8. Mount the UI in the target MFE
 ==================================
 
@@ -285,6 +290,25 @@ For **Pattern A**, the MFE renders ``ConfigurableAIAssistance`` in the slot. You
 For **Pattern B**, import your custom component into the MFE and render that component directly in the slot, passing whatever props it needs.
 
 Use the slot system provided by the `frontend plugin framework <https://github.com/openedx/frontend-plugin-framework>`_ to place the component in the appropriate location in the MFE.
+
+In a frontend-base site, slots are filled by apps. For **Pattern A**, the AI Extensions app already fills them: add ``aiExtensionsApp`` to the site config and import your plugin package there, so that it registers its components. For **Pattern B**, export an app of your own and add it to the site config too:
+
+.. code-block:: tsx
+
+   import { WidgetOperationTypes } from '@openedx/frontend-base';
+   import MyIndependentTabComponent from './components/MyIndependentTabComponent';
+
+   export const myPluginApp = {
+     appId: 'org.example.frontend.app.myPlugin',
+     slots: [{
+       slotId: 'org.openedx.frontend.slot.authoring.additionalCoursePlugin.v1',
+       id: 'org.example.frontend.widget.myPlugin.card.v1',
+       op: WidgetOperationTypes.APPEND,
+       component: MyIndependentTabComponent,
+     }],
+   };
+
+A slot passes its own props to the component, but not the widget's ``id``. If your component needs a ``uiSlotSelectorId``, set it yourself.
 
 Activation and Usage
 **********************

@@ -60,7 +60,8 @@ import messages from './messages';
  * @param component - The React component to register
  *
  * @example
- * // From another plugin like ai-badges:
+ * // From another plugin like ai-badges. In a frontend-base site, import from
+ * // '@openedx/openedx-ai-extensions-ui/frontend-base': it has its own registry.
  * import { registerComponent } from '@openedx/openedx-ai-extensions-ui';
  * import MyCustomComponent from './MyCustomComponent';
  *

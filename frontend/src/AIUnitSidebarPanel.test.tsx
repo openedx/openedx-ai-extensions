@@ -222,7 +222,7 @@ describe('AIUnitSidebarPanel with a pages context', () => {
 
       await waitFor(() => expect(aiPage(getPages).disabled).toBe(true));
       expect(aiPage(getPages).tooltip).toEqual(
-        expect.objectContaining({ id: 'ai.extensions.unit.sidebar.disabled.tooltip' }),
+        expect.objectContaining({ id: 'ai.extensions.unit.sidebar.not.configured' }),
       );
     });
 

@@ -135,10 +135,10 @@ const messages = defineMessages({
     defaultMessage: 'AI Extensions',
     description: 'Title of the AI page in the Studio unit sidebar, used for its icon label and heading',
   },
-  'ai.extensions.unit.sidebar.disabled.tooltip': {
-    id: 'ai.extensions.unit.sidebar.disabled.tooltip',
+  'ai.extensions.unit.sidebar.not.configured': {
+    id: 'ai.extensions.unit.sidebar.not.configured',
     defaultMessage: 'No AI tools are configured for this unit. Contact your platform administrator to enable one for this course or unit.',
-    description: 'Tooltip on the greyed-out AI sidebar icon, explaining why the page cannot be opened',
+    description: 'Shown when no AI tool is set up for the unit: as the tooltip of the greyed-out AI sidebar icon, or as text on the AI page itself',
   },
   // Educator Library Assist Messages
   'ai.extensions.educator.title': {

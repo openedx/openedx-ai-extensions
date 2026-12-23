@@ -36,3 +36,30 @@ Then add a plugin slot such as:
         },
       ],
 ```
+
+## frontend-base sites
+
+The package has a second entry point for sites built on
+[frontend-base](https://github.com/openedx/frontend-base). Add its app to the
+site config:
+
+```ts
+import { aiExtensionsApp } from '@openedx/openedx-ai-extensions-ui/frontend-base';
+
+const siteConfig: SiteConfig = {
+  // ...
+  apps: [shellApp, headerApp, footerApp, learningApp, authoringApp, aiExtensionsApp],
+};
+```
+
+Listed after Authoring, its page comes last on Studio's unit sidebar. The order
+does not matter otherwise.
+
+Each entry point has its own component registry. A plugin that registers
+components or settings tabs must import from the same one as its host.
+
+Both entry points share one source tree. Shared code imports the host platform
+only through `src/platform`, and a name added to one adapter there must be added
+to the other. Files that ship in one build only (`AIUnitSidebarPanel.tsx` and
+`frontend-base/`) may import their own platform directly; the `Makefile` leaves
+them out of the other build.

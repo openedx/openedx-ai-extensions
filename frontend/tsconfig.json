@@ -8,6 +8,7 @@
       "*.js",
       ".eslintrc.js",
       "src/**/*",
+      "types/**/*",
       "plugins/**/*"
     ],
     "exclude": ["dist", "node_modules"]

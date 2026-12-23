@@ -1,4 +1,5 @@
 coverage/*
 dist/
+dist-frontend-base/
 node_modules/
 jest.config.js

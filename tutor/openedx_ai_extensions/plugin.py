@@ -5,6 +5,7 @@ from pathlib import Path
 import importlib_resources
 from tutor import hooks
 from tutor.__about__ import __version__ as TUTOR_VERSION
+from tutormfe import hooks as tutormfe_hooks
 from tutormfe.hooks import PLUGIN_SLOTS
 
 
@@ -55,6 +56,8 @@ def _tutor_major_version() -> int:
 # Studio grew a paged unit sidebar (UnitSidebarPagesContext) in Verawood. On
 # earlier releases that module does not exist, so the import that reaches it must
 # not be emitted at all. Operators running a fork that lacks it can override this.
+# The setting only affects the legacy Authoring MFE: in a frontend-base site, the
+# app always adds its page.
 UNIT_SIDEBAR_PAGES_RELEASE = 22
 
 hooks.Filters.CONFIG_DEFAULTS.add_items([
@@ -93,7 +96,39 @@ hooks.Filters.ENV_TEMPLATE_TARGETS.add_items(
 
 
 ########################
-# UI Slot configurations
+# Frontend-base site (Willow and above)
+########################
+
+# tutor-mfe has no FRONTEND_APPS before Verawood.
+FRONTEND_APPS = getattr(tutormfe_hooks, "FRONTEND_APPS", None)
+
+if FRONTEND_APPS is not None:
+
+    # Low priority: other plugins may still enable or disable the host apps.
+    @FRONTEND_APPS.add(priority=hooks.priorities.LOW)
+    def _add_ai_extensions_frontend_app(apps):
+        """
+        Add the AI widgets to the frontend-base site, if it hosts one of the apps
+        whose slots they fill. Verawood has a site too, but its Learning and
+        Authoring are legacy MFEs, which PLUGIN_SLOTS below takes care of.
+        """
+        apps_with_our_slots = ("learning", "authoring")
+        if any(apps.get(app, {}).get("enabled") for app in apps_with_our_slots):
+            apps.setdefault("ai-extensions", {
+                "npm_package": "@openedx/openedx-ai-extensions-ui",
+                # Not on npm: the mfe-dockerfile-pre-npm-install-site patch
+                # builds it. A tarball, because npm links to a plain directory,
+                # and then resolves React from that directory instead of the site.
+                # The image stage behind `tutor mfe update-site-lockfile` never
+                # builds the tarball, so disable this plugin to run that command.
+                "npm_version": "file:/openedx/ai-extensions-ui.tgz",
+                "enabled": True,
+            })
+        return apps
+
+
+########################
+# UI Slot configurations (legacy MFEs)
 ########################
 
 PLUGIN_SLOTS.add_items(

@@ -13,7 +13,9 @@
  * Known registry names live in REGISTRY_NAMES. Add a new entry there to introduce
  * a new registry; the storage and dispatch logic below pick it up automatically.
  *
- * Preferred registration API (from an external plugin):
+ * Preferred registration API (from an external plugin). In a frontend-base site,
+ * import from '@openedx/openedx-ai-extensions-ui/frontend-base' instead: each
+ * entry point has its own registry.
  *
  *   import { registerComponents, REGISTRY_NAMES } from '@openedx/openedx-ai-extensions-ui';
  *

@@ -1,0 +1,3 @@
+{%- if is_frontend_app_enabled("ai-extensions") %}
+import { aiExtensionsApp } from '@openedx/openedx-ai-extensions-ui/frontend-base';
+{%- endif %}
