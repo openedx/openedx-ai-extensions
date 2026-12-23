@@ -48,6 +48,13 @@ Changed
   inserting a widget beside it, so on Verawood the box joins the sidebar's icon
   rail rather than landing next to the sidebar.
 
+Fixed
+=====
+
+* A failed AI request no longer also raises an unhandled promise rejection.
+* Leaving a unit while its workflow profile loads is no longer logged as a
+  connectivity error.
+
 2.6.0 – 2026-09-01
 **********************************************
 

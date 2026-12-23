@@ -12,7 +12,7 @@ import messages from '../messages';
 interface AIRequestComponentProps {
   isLoading: boolean;
   hasAsked: boolean;
-  onAskAI: () => void;
+  onAskAI: () => void | Promise<void>;
   onOpenSidebar?: () => void;
   customMessage?: string;
   buttonText?: string;
@@ -29,6 +29,15 @@ const AIRequestComponent = ({
   disabled = false,
 }: AIRequestComponentProps) => {
   const intl = useIntl();
+
+  const handleClick = async () => {
+    try {
+      await onAskAI();
+    } catch {
+      // ConfigurableAIAssistance has already logged the error and shows it. It
+      // rethrows so that request components from other plugins can react.
+    }
+  };
 
   const displayMessage = customMessage || intl.formatMessage(messages['ai.extensions.request.default.message']);
   const displayButtonText = buttonText || intl.formatMessage(messages['ai.extensions.request.default.button']);
@@ -61,7 +70,7 @@ const AIRequestComponent = ({
           <Button
             variant="primary"
             size="sm"
-            onClick={onAskAI}
+            onClick={handleClick}
             disabled={disabled || isLoading}
             iconBefore={Send}
             className="rounded-pill"

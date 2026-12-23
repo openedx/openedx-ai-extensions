@@ -6,7 +6,7 @@ const { ConfigurableAIAssistance, AIExtensionsCard, AIUnitSidebarPanel } = await
  * away at build time in every other MFE, taking this import with it. */
 const { UnitSidebarPagesContext: AIUnitSidebarPagesContext } = await import("CourseAuthoring/course-unit/unit-sidebar/UnitSidebarPagesContext");
 {%- else %}
-/* Release predates Studio's unit sidebar pages: AIUnitSidebarPanel falls back
- * to appending its boxes below the legacy sidebar. */
+/* Release predates Studio's unit sidebar pages: AIUnitSidebarPanel adds
+ * nothing without this context, and the legacy sidebar's own slot has the boxes. */
 const AIUnitSidebarPagesContext = null;
 {%- endif %}
