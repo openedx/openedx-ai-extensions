@@ -56,6 +56,7 @@ class OpenedxAIExtensionsConfig(AppConfig):
                 "type": "redis",
                 "host": "localhost",
                 "port": 6379,
+                "password": "...",  # if the server requires one
                 "ttl": 259200,  # 72 hours
             }
         """
@@ -72,7 +73,7 @@ class OpenedxAIExtensionsConfig(AppConfig):
             logger.exception(
                 "Failed to initialise LiteLLM cache with config=%r; "
                 "caching is disabled. Check AI_EXTENSIONS_LLM_CACHE.",
-                cache_kwargs,
+                {key: "***" if key == "password" else value for key, value in cache_kwargs.items()},
             )
             return
 
